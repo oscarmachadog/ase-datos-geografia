@@ -374,8 +374,9 @@ INSERT INTO ciudad(id_departamento,codigo_divipola,nombre) VALUES
 -- Consultas de comprobacion
 SELECT (SELECT COUNT(*) FROM continente) AS continentes,(SELECT COUNT(*) FROM pais) AS paises_y_territorios,(SELECT COUNT(*) FROM departamento) AS departamentos_provincias,(SELECT COUNT(*) FROM ciudad) AS ciudades_cargadas;
 SELECT c.nombre AS ciudad,d.nombre AS departamento,p.nombre AS pais,co.nombre AS continente FROM ciudad c JOIN departamento d ON c.id_departamento=d.id_departamento JOIN pais p ON d.id_pais=p.id_pais JOIN continente co ON p.id_continente=co.id_continente ORDER BY p.nombre,d.nombre,c.nombre LIMIT 30;
+//1
 SELECT * FROM ciudad ORDER BY nombre DESC LIMIT 10;
-
+//2
 SELECT
     co.nombre AS continente,
     p.nombre AS pais,
@@ -392,3 +393,6 @@ JOIN continente AS co
 WHERE d.codigo_local IS NOT NULL
   AND TRIM(d.codigo_local) <> ''
 ORDER BY co.nombre, p.nombre, d.nombre, c.nombre;
+
+//c1
+ALTER TABLE ciudad ADD COLUMN poblacionesperada INT UNSIGNED NULL DEFAULT NULL;
