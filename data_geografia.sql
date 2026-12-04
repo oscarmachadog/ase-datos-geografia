@@ -374,9 +374,13 @@ INSERT INTO ciudad(id_departamento,codigo_divipola,nombre) VALUES
 -- Consultas de comprobacion
 SELECT (SELECT COUNT(*) FROM continente) AS continentes,(SELECT COUNT(*) FROM pais) AS paises_y_territorios,(SELECT COUNT(*) FROM departamento) AS departamentos_provincias,(SELECT COUNT(*) FROM ciudad) AS ciudades_cargadas;
 SELECT c.nombre AS ciudad,d.nombre AS departamento,p.nombre AS pais,co.nombre AS continente FROM ciudad c JOIN departamento d ON c.id_departamento=d.id_departamento JOIN pais p ON d.id_pais=p.id_pais JOIN continente co ON p.id_continente=co.id_continente ORDER BY p.nombre,d.nombre,c.nombre LIMIT 30;
-//1
+!-- //1 --!
+
+
 SELECT * FROM ciudad ORDER BY nombre DESC LIMIT 10;
-//2
+!-- //2 --!
+
+
 SELECT
     co.nombre AS continente,
     p.nombre AS pais,
@@ -394,5 +398,229 @@ WHERE d.codigo_local IS NOT NULL
   AND TRIM(d.codigo_local) <> ''
 ORDER BY co.nombre, p.nombre, d.nombre, c.nombre;
 
-//c1
-ALTER TABLE ciudad ADD COLUMN poblacionesperada INT UNSIGNED NULL DEFAULT NULL;
+!-- c1 --!
+
+
+
+ALTER TABLE ciudad ADD COLUMN poblacionesperada INT UNSIGNED NULL;
+
+
+SELECT nombre, poblacionesperada
+FROM ciudad
+ORDER BY nombre;
+
+!-- SELECT poblacionesperada FROM ciudad; --!
+
+
+!--3--!
+
+
+SELECT DISTINCT pais.id_pais AS codigo, pais.nombre AS pais, departamento.nombre AS division_administrativa FROM pais LEFT JOIN departamento ON departamento.id_pais = pais.id_pais ORDER BY pais.nombre,departamento.nombre;
+
+SELECT DISTINCT pais.id_pais AS codigo, pais.nombre AS pais, departamento.nombre AS division_administrativa from departamento LEFT JOIN pais ON departamento.id_pais = pais.id_pais ORDER BY pais.nombre,departamento.nombre;
+
+!--4--!
+
+
+SELECT continente.nombre AS continente,
+       COUNT(*) AS total_paises_o_territorios
+FROM continente
+JOIN pais ON pais.id_continente = continente.id_continente
+GROUP BY continente.id_continente, continente.nombre
+HAVING COUNT(*) >= 20
+ORDER BY total_paises_o_territorios DESC;
+
+!-- c2 --!
+
+
+ALTER TABLE ciudad
+ADD COLUMN superficie_km2 DECIMAL(12,2) NULL,
+ADD CONSTRAINT chk_ciudad_superficie_positiva
+    CHECK (superficie_km2 > 0);
+
+
+
+SELECT nombre, superficie_km2
+FROM ciudad
+ORDER BY nombre;
+
+
+!-- c3 --!
+
+
+ALTER TABLE ciudad
+ADD COLUMN activo BOOLEAN NOT NULL DEFAULT TRUE,
+ADD CONSTRAINT chk_ciudad_activo CHECK (activo IN (0, 1));
+
+
+SELECT nombre, activo
+FROM ciudad
+ORDER BY nombre;
+
+!-- c4 --!
+
+ALTER TABLE ciudad
+ADD COLUMN anio_referencia YEAR NULL;
+
+SELECT nombre, anio_referencia
+FROM ciudad
+ORDER BY nombre;
+
+!-- c5 ---!
+
+ALTER TABLE ciudad
+MODIFY COLUMN nombre VARCHAR(200) NOT NULL;
+
+SELECT COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE
+FROM INFORMATION_SCHEMA.COLUMNS
+WHERE TABLE_SCHEMA = DATABASE()
+  AND TABLE_NAME = 'ciudad'
+  AND COLUMN_NAME = 'nombre';
+!-- c6 --!
+
+ALTER TABLE departamento
+ADD COLUMN observaciones VARCHAR(250) NULL;
+
+SHOW COLUMNS FROM departamento LIKE 'observaciones';
+
+ALTER TABLE departamento
+DROP COLUMN observaciones;
+
+
+SELECT COLUMN_NAME, COLUMN_TYPE, IS_NULLABLE
+FROM INFORMATION_SCHEMA.COLUMNS
+WHERE TABLE_SCHEMA = DATABASE()
+  AND TABLE_NAME = 'departamento'
+  AND COLUMN_NAME = 'observaciones';
+
+
+!-- c7 --!
+
+
+WITH datos (codigo, poblacion, superficie) AS (
+    SELECT '05001', 2500000,  380.00  -- Medellín
+    UNION ALL SELECT '05088', 550000,  150.00  -- Bello
+    UNION ALL SELECT '76001', 2200000, 560.00  -- Cali
+    UNION ALL SELECT '76109', 310000, 6078.00  -- Buenaventura
+    UNION ALL SELECT '76520', 350000, 1160.00  -- Palmira
+    UNION ALL SELECT '76834', 210000,  910.00  -- Tulua
+    UNION ALL SELECT '27001', 130000, 3300.00  -- Quibdo
+    UNION ALL SELECT '19001', 320000,  512.00  -- Popayan
+    UNION ALL SELECT '52001', 400000, 1100.00  -- Pasto
+    UNION ALL SELECT '52356', 115000, 1700.00  -- Ipiales
+)
+UPDATE ciudad
+JOIN datos ON ciudad.codigo_divipola = datos.codigo
+SET ciudad.poblacionesperada = datos.poblacion,
+    ciudad.superficie_km2 = datos.superficie,
+    ciudad.anio_referencia = 2026;
+
+SELECT codigo_divipola, nombre, poblacionesperada, superficie_km2, anio_referencia
+FROM ciudad
+WHERE codigo_divipola IN (
+    '05001', '05088', '76001', '76109', '76520',
+    '76834', '27001', '19001', '52001', '52356'
+)
+ORDER BY nombre;
+
+
+!-- c8 --!
+
+INSERT INTO departamento (id_pais, nombre, codigo_iso3166_2, codigo_local, tipo)
+SELECT id_pais, 'Zona de Pruebas', 'CO-ZPR', NULL, 'Zona experimental'
+FROM pais
+WHERE nombre = 'Colombia';
+
+SELECT p.nombre AS pais, d.nombre AS division_administrativa,
+       d.codigo_iso3166_2, d.codigo_local, d.tipo
+FROM departamento AS d
+JOIN pais AS p ON p.id_pais = d.id_pais
+WHERE d.codigo_iso3166_2 = 'CO-ZPR';
+
+!--c9--!
+
+
+INSERT INTO ciudad (
+    id_departamento, nombre, codigo_divipola,
+    poblacionesperada, superficie_km2, anio_referencia
+):
+
+SELECT id_departamento, 'Puerto Laboratorio', NULL, 12000, 40.00, 2026
+FROM departamento
+WHERE codigo_iso3166_2 = 'CO-ZPR';
+
+UNION ALL;
+
+SELECT id_departamento, 'Villa Ensayo', NULL, 8000, 25.00, 2026
+FROM departamento
+WHERE codigo_iso3166_2 = 'CO-ZPR';
+
+!--5--!
+
+
+SELECT nombre AS ciudad,
+       ROUND(poblacionesperada / superficie_km2, 2) AS habitantes_por_km2
+FROM ciudad
+WHERE poblacionesperada IS NOT NULL
+  AND superficie_km2 IS NOT NULL
+ORDER BY nombre;
+
+
+!--6--!
+
+
+SELECT p.nombre AS pais,
+       COALESCE(SUM(c.poblacionesperada), 0) AS poblacion_acumulada,
+       COUNT(c.poblacionesperada) AS ciudades_con_estimacion
+FROM pais AS p
+LEFT JOIN departamento AS d ON d.id_pais = p.id_pais
+LEFT JOIN ciudad AS c ON c.id_departamento = d.id_departamento
+GROUP BY p.id_pais, p.nombre
+ORDER BY p.nombre;
+
+
+!-- 7 --!
+
+
+UPDATE ciudad
+SET poblacionesperada = 320000
+WHERE codigo_divipola = '76109';
+
+SELECT nombre, codigo_divipola, poblacionesperada, superficie_km2, anio_referencia
+FROM ciudad
+WHERE codigo_divipola = '76109';
+
+!-- 8 --!
+
+
+CREATE TEMPORARY TABLE departamento_copia LIKE departamento;
+
+INSERT INTO departamento_copia
+SELECT * FROM departamento;
+
+SELECT d.id_departamento, d.nombre
+FROM departamento_copia AS d
+JOIN pais AS p ON p.id_pais = d.id_pais
+WHERE p.nombre = 'Ecuador'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM ciudad AS c
+      WHERE c.id_departamento = d.id_departamento
+  )
+ORDER BY d.nombre;
+
+START TRANSACTION;
+
+DELETE d
+FROM departamento_copia AS d
+JOIN pais AS p ON p.id_pais = d.id_pais
+WHERE p.nombre = 'Ecuador'
+  AND NOT EXISTS (
+      SELECT 1
+      FROM ciudad AS c
+      WHERE c.id_departamento = d.id_departamento
+  );
+
+SELECT ROW_COUNT() AS divisiones_retiradas;
+
+ROLLBACK;
